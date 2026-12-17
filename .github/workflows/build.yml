@@ -30,32 +30,40 @@ jobs:
           aarch64-linux-gnu-readelf -h build/oneos.elf
           aarch64-linux-gnu-nm build/oneos.elf
 
-      - name: Test in QEMU
+      - name: Test ONE OS Shell
         run: |
           set +e
-          timeout 8s qemu-system-aarch64 \
+
+          printf 'help\nabout\nversion\nmem\n' | timeout 8s qemu-system-aarch64 \
             -machine virt \
             -cpu cortex-a57 \
             -m 256M \
             -nographic \
             -monitor none \
             -serial stdio \
-            -kernel build/oneos.elf \
-            > qemu.log 2>&1
+            -kernel build/oneos.elf > qemu.log 2>&1
+
           status=$?
           set -e
 
+          cat qemu.log
+
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
-            cat qemu.log
+            echo "QEMU failed!"
             exit 1
           fi
 
-          cat qemu.log
-          grep -F "Welcome to ONE OS!" qemu.log
+          grep -F "Welcome to ONE OS Shell!" qemu.log
+          grep -F "ONE OS Kernel v0.2" qemu.log
+          grep -F "Memory configuration:" qemu.log
+          grep -F "Independent ARM64 Operating System" qemu.log
 
-      - name: Upload kernel
+          echo "ONE OS Shell test passed!"
+
+      - name: Upload ONE OS Kernel
         uses: actions/upload-artifact@v4
         with:
           name: ONE-OS-ARM64
           path: build/oneos.elf
+          if-no-files-found: error
           
