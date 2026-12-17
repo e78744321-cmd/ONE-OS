@@ -1,11 +1,14 @@
+
 .section .text.boot
 .global _start
 
 _start:
-    // Mask interrupts
     msr daifset, #0xf
 
-    // Set up the kernel stack
+    // Save QEMU Device Tree address (x0)
+    mov x20, x0
+
+    // Set kernel stack
     ldr x0, =__stack_top
     mov sp, x0
 
@@ -20,6 +23,10 @@ clear_bss:
     b clear_bss
 
 bss_done:
+    // Restore saved DTB pointer into global variable
+    ldr x0, =boot_dtb
+    str x20, [x0]
+
     bl kernel_main
 
 halt:
@@ -30,5 +37,6 @@ halt:
 .align 12
 stack_bottom:
     .skip 16384
+
 .global __stack_top
 __stack_top:
