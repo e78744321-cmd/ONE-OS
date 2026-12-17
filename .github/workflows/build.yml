@@ -1,0 +1,61 @@
+
+name: ONE OS Build
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc-aarch64-linux-gnu \
+            binutils-aarch64-linux-gnu \
+            qemu-system-arm
+
+      - name: Build ONE OS
+        run: make
+
+      - name: Check ELF
+        run: |
+          aarch64-linux-gnu-readelf -h build/oneos.elf
+          aarch64-linux-gnu-nm build/oneos.elf
+
+      - name: Test in QEMU
+        run: |
+          set +e
+          timeout 8s qemu-system-aarch64 \
+            -machine virt \
+            -cpu cortex-a57 \
+            -m 256M \
+            -nographic \
+            -monitor none \
+            -serial stdio \
+            -kernel build/oneos.elf \
+            > qemu.log 2>&1
+          status=$?
+          set -e
+
+          if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
+            cat qemu.log
+            exit 1
+          fi
+
+          cat qemu.log
+          grep -F "Welcome to ONE OS!" qemu.log
+
+      - name: Upload kernel
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONE-OS-ARM64
+          path: build/oneos.elf
+          
