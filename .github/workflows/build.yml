@@ -30,11 +30,11 @@ jobs:
           aarch64-linux-gnu-readelf -h build/oneos.elf
           aarch64-linux-gnu-nm build/oneos.elf
 
-      - name: Test ONE OS Shell
+      - name: Test ONE OS Memory Manager
         run: |
           set +e
 
-          printf 'help\nabout\nversion\nmem\n' | timeout 8s qemu-system-aarch64 \
+          printf 'help\nabout\nversion\nmem\nalloc\nmem\nfree\nmem\n' | timeout 10s qemu-system-aarch64 \
             -machine virt \
             -cpu cortex-a57 \
             -m 256M \
@@ -53,12 +53,13 @@ jobs:
             exit 1
           fi
 
-          grep -F "Welcome to ONE OS Shell!" qemu.log
-          grep -F "ONE OS Kernel v0.2" qemu.log
-          grep -F "Memory configuration:" qemu.log
-          grep -F "Independent ARM64 Operating System" qemu.log
+          grep -F "Welcome to ONE OS Shell v0.3!" qemu.log
+          grep -F "ONE OS Kernel v0.3" qemu.log
+          grep -F "ONE OS Memory Manager" qemu.log
+          grep -F "Allocated page at" qemu.log
+          grep -F "Released page at" qemu.log
 
-          echo "ONE OS Shell test passed!"
+          echo "ONE OS v0.3 tests passed!"
 
       - name: Upload ONE OS Kernel
         uses: actions/upload-artifact@v4
